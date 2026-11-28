@@ -92,3 +92,36 @@ def test_source_kind_auto_detection(uri: str, kind: SourceKind) -> None:
 def test_source_kind_folder_and_explicit(tmp_path: Path) -> None:
     assert SourceConfig(uri=str(tmp_path)).resolved_kind() is SourceKind.IMAGES
     assert SourceConfig(uri="0", kind=SourceKind.VIDEO).resolved_kind() is SourceKind.VIDEO
+
+
+def test_mqtt_defaults_and_topics() -> None:
+    from edgedet.config import MqttConfig
+
+    m = load_settings().mqtt
+    assert m.enabled is False and m.host == "localhost" and m.port == 1883 and m.qos == 0
+    assert m.device_id  # hostname
+    cfg = MqttConfig(device_id="rpi4-desk", topic_prefix="home/cams")
+    assert cfg.topic("detections") == "home/cams/rpi4-desk/detections"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "field"),
+    [
+        ({"mqtt": {"device_id": "a/b"}}, "mqtt.device_id"),
+        ({"mqtt": {"device_id": "cam+1"}}, "mqtt.device_id"),
+        ({"mqtt": {"topic_prefix": "edgedet/#"}}, "mqtt.topic_prefix"),
+        ({"mqtt": {"topic_prefix": "/edgedet"}}, "mqtt.topic_prefix"),
+        ({"mqtt": {"port": 70000}}, "mqtt.port"),
+        ({"mqtt": {"qos": 3}}, "mqtt.qos"),
+    ],
+)
+def test_invalid_mqtt_settings(overrides: dict, field: str) -> None:
+    with pytest.raises(ConfigError, match=field):
+        load_settings(None, overrides)
+
+
+def test_mqtt_password_is_not_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EDGEDET_MQTT__PASSWORD", "hunter2")
+    s = load_settings()
+    assert s.mqtt.password.get_secret_value() == "hunter2"
+    assert "hunter2" not in repr(s)

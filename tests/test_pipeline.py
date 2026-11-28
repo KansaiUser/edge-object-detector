@@ -87,3 +87,35 @@ def test_sinks_are_closed_when_inference_fails(image_folder: Path) -> None:
     with pytest.raises(RuntimeError, match="boom"):
         Pipeline(ImageFolderSource(image_folder), Broken(), [sink]).run()
     assert sink.closed
+
+
+class StatsSink(RecordingSink):
+    def __init__(self) -> None:
+        super().__init__()
+        self.stats: list[dict] = []
+
+    def on_stats(self, stats: dict) -> None:
+        self.stats.append(stats)
+
+
+def test_sinks_receive_stats_snapshots(image_folder: Path) -> None:
+    sink = StatsSink()
+    Pipeline(ImageFolderSource(image_folder), FakeDetector(), [sink], stats_interval_s=1e-9).run()
+    assert len(sink.stats) == 3
+    last = sink.stats[-1]
+    assert last["frames"] == 3 and last["dropped_frames"] == 0
+    assert set(last["timings_ms"]["inference"]) == {"p50", "p95"}
+
+
+def test_jsonl_sink_writes_one_line_per_frame(image_folder: Path, tmp_path: Path) -> None:
+    import json
+
+    from edgedet.sinks.jsonl import JsonlSink
+
+    out = tmp_path / "out" / "detections.jsonl"
+    script = [[make_detection()], []]
+    Pipeline(ImageFolderSource(image_folder), FakeDetector(script), [JsonlSink(out, "dev")]).run()
+    lines = [json.loads(line) for line in out.read_text().splitlines()]
+    assert [m["frame_id"] for m in lines] == [0, 1, 2]
+    assert [m["count"] for m in lines] == [1, 0, 1]
+    assert lines[0]["schema"] == "edgedet.detections/1" and lines[0]["device_id"] == "dev"

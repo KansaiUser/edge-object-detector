@@ -1,14 +1,14 @@
 # edge-object-detector
 
-Real-time object detection with **YOLO26** on a PC or a **Raspberry Pi 4**. Detections will be
-published as structured JSON over **MQTT** (milestone M2), so any consumer, for example the
-optional Node-RED dashboard, can use them on the same machine or another one.
+Real-time object detection with **YOLO26** on a PC or a **Raspberry Pi 4**. Detections are
+published as structured JSON over **MQTT**, so any consumer, for example the optional
+Node-RED dashboard, can use them on the same machine or another one.
 
 Inspired by [tiny_yolov2_onnx_cam](https://github.com/tsutof/tiny_yolov2_onnx_cam), rewritten
 from scratch. See [plan.md](plan.md) for the architecture, decisions and milestones.
 
-> **Status: M1 done.** Detection from a webcam, video file, image folder or stream, with an
-> optional preview window and a benchmark command. No MQTT and no Docker yet.
+> **Status: M2 done.** Detection from a webcam, video file, image folder or stream, with an
+> optional preview window, a benchmark command, and MQTT publishing. No Docker yet.
 
 ## 1. Install (PC, for development)
 
@@ -66,7 +66,33 @@ Every 10 s (`stats_interval_s`) the detector logs a line like:
 stats: 11.8 fps | ms p50/p95: inference 68.8/89.8, pre 7.2/10.2, post 0.3/0.5, total 82.3/105.0 | frames 300, dropped 0
 ```
 
-## 4. Measure performance
+## 4. Publish over MQTT
+
+MQTT is off by default. Turn it on in `config.yaml` (`mqtt:` section) or with environment
+variables. The broker can be anywhere: this machine, a container, a Raspberry Pi or a server.
+
+```bash
+# 1. A broker for testing (Docker, anonymous access, port 1883):
+docker run -d --rm --name mosquitto -p 1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
+
+# 2. Watch everything the detector publishes:
+docker exec mosquitto mosquitto_sub -t 'edgedet/#' -v
+
+# 3. In another terminal, run the detector with MQTT on:
+EDGEDET_MQTT__ENABLED=true EDGEDET_MQTT__HOST=localhost EDGEDET_MQTT__DEVICE_ID=my-pc \
+    uv run edgedet run --source .cache/samples/sample-720p.avi
+```
+
+You get one `edgedet/my-pc/detections` message per frame (also for frames with nothing
+detected), a retained `edgedet/my-pc/status` (`online` / `offline`), and `edgedet/my-pc/stats`
+every 10 s. Topics and every field are documented in [docs/mqtt-schema.md](docs/mqtt-schema.md).
+For a graphical view, [MQTT Explorer](https://mqtt-explorer.com/) shows the topics as a live
+tree.
+
+If the broker goes away, the detector keeps running, drops (and counts) messages, and
+reconnects by itself. Set `jsonl_path` to also write every detection message to a file.
+
+## 5. Measure performance
 
 ```bash
 uv run edgedet bench --source .cache/samples/sample-720p.avi --model models/yolo26n-320.onnx
@@ -76,10 +102,11 @@ Runs 200 frames (`--frames`) after 10 warm-up inferences (`--warmup`), with no p
 prints a table and writes a JSON report to `bench-results/`. Video files and image folders
 are looped, so any clip works. Results so far: [docs/performance.md](docs/performance.md).
 
-## 5. Develop
+## 6. Develop
 
 ```bash
 uv run pytest             # tests; those needing the exported model or samples skip without them
+EDGEDET_TEST_BROKER=localhost:1883 uv run pytest tests/test_mqtt_broker.py   # against a real broker
 uv run ruff check .       # lint
 uv run ruff format .      # format
 ```
@@ -96,11 +123,68 @@ src/edgedet/
   results.py      FrameResult, the per-frame result given to sinks
   sources/        camera / stream (threaded, newest frame only), video file, image folder
   inference/      Detector interface, ONNX Runtime backend, shared letterbox and decoding
-  sinks/          preview window, drawing, log output
+  sinks/          MQTT publisher, message formats, JSON Lines file, preview window, log output
 tools/            export_model.py, make_sample_video.py (PC only)
 tests/            no camera, display or edge device needed
 models/           exported model files (not committed)
 ```
+
+## Developer notes
+
+### Model export: what `tools/export_model.py` is, and when to use it
+
+**The problem.** YOLO26 is published as a PyTorch checkpoint (`yolo26n.pt`). Running a `.pt`
+file needs PyTorch and the Ultralytics library: several hundred MB of dependencies, slow to
+import, and awkward on a Raspberry Pi. They are also tied to one vendor's code and license.
+
+**The solution: export once, run many times.** `tools/export_model.py` converts the
+checkpoint into a self-contained **ONNX** file (`models/yolo26n-640.onnx`). ONNX is an open
+model format. The detector runs it with **ONNX Runtime**, a small inference engine with
+wheels for x86 and ARM, so the runtime image needs neither PyTorch nor Ultralytics.
+
+```
+ PC (once, heavy tools)                               every detector machine (light)
+ ───────────────────────────────────────              ──────────────────────────────
+ yolo26n.pt ──▶ export_model.py ──▶ yolo26n-640.onnx ──copy──▶ models/ ──▶ edgedet run
+               (PyTorch + Ultralytics,                          (ONNX Runtime + OpenCV)
+                pinned version, .venv-export)
+```
+
+**What the script does:**
+1. Downloads the pretrained weights (first time only, into `.cache/weights/`).
+2. Exports to ONNX with a **fixed input size** (`--imgsz`, e.g. 640 and 320) and
+   **`nms=False`**, which selects YOLO26's NMS-free head. The model then outputs final boxes
+   directly, `(1, 300, 6)` = `[x1, y1, x2, y2, confidence, class_id]`, and our code needs no
+   duplicate-removal step (NMS).
+3. **Verifies** each file with ONNX Runtime: input shape, output shape, the `end2end` flag and
+   the 80 class names stored in the file's metadata. A bad export fails here, not on the device.
+
+**When to run it** (on a PC, never on the detector machine):
+- on a fresh setup, to create the model files;
+- to try another model size (`--model yolo26s`) or input size (`--imgsz 416`);
+- after deliberately upgrading Ultralytics (update the pin in
+  `tools/requirements-export.txt`, re-export, re-run the tests);
+- later, to export a **custom-trained** model (same script, your own `.pt` file).
+
+**Why a separate environment (`.venv-export`).** Export dependencies (PyTorch, Ultralytics)
+never enter the runtime environment or the Docker image, which keeps the detector small and
+fast to install. Ultralytics is **pinned** because export arguments and output layouts change
+between releases; `nms=False` was checked against 8.4.220.
+
+**Things to keep in mind when reusing this pattern (e.g. at work):**
+- **The output is runtime-specific.** ONNX with `nms=False` suits ONNX Runtime, OpenVINO and
+  TensorRT. NCNN can't use the NMS-free head, so its export needs host-side NMS. A Jetson would
+  build a TensorRT engine from the ONNX file *on the Jetson itself*, because engines are tied to
+  the GPU and TensorRT version.
+- **Treat exported models as build artifacts.** Keep them out of git, and record which
+  checkpoint and tool version produced them (the ONNX metadata already stores the Ultralytics
+  version and export date).
+- **Licensing.** YOLO26 weights and Ultralytics are AGPL-3.0. Exported files are still covered.
+  A closed-source product needs an Ultralytics Enterprise license (or a model with a permissive
+  license).
+- **Test against the reference.** `tests/test_onnxruntime_backend.py` compares our results with
+  Ultralytics' own predictions on a sample image. That test is what proves the export and our
+  pre/post-processing are correct.
 
 ## License
 

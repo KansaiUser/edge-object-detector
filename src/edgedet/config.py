@@ -6,11 +6,12 @@ Environment variables use the prefix ``EDGEDET_`` and ``__`` for nesting, e.g.
 
 from __future__ import annotations
 
+import socket
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -21,6 +22,7 @@ from pydantic_settings import (
 __all__ = [
     "ConfigError",
     "ModelConfig",
+    "MqttConfig",
     "PreviewConfig",
     "Settings",
     "SourceConfig",
@@ -101,6 +103,56 @@ class PreviewConfig(_Section):
     window_name: str = "edge-object-detector"
 
 
+_TOPIC_FORBIDDEN = ("+", "#", "\0")
+
+
+def _default_device_id() -> str:
+    """The hostname, made safe for use as one MQTT topic level."""
+    name = socket.gethostname() or "edgedet"
+    return "".join("-" if c in "/+#\0 " else c for c in name)
+
+
+class MqttConfig(_Section):
+    enabled: bool = False
+    host: str = "localhost"
+    port: int = Field(default=1883, ge=1, le=65535)
+    username: str | None = None
+    password: SecretStr | None = None
+    client_id: str | None = Field(default=None, description="None = 'edgedet-<device_id>'.")
+    topic_prefix: str = "edgedet"
+    device_id: str = Field(
+        default_factory=_default_device_id,
+        description="Second topic level; defaults to the hostname (set it in containers!).",
+    )
+    qos: Literal[0, 1, 2] = Field(default=0, description="QoS of detection messages.")
+    keepalive_s: int = Field(default=30, ge=5, le=3600)
+    required: bool = Field(
+        default=False,
+        description="Exit on unrecoverable broker errors (unknown host, rejected credentials) "
+        "instead of logging them and retrying.",
+    )
+
+    @field_validator("topic_prefix", "device_id")
+    @classmethod
+    def _check_topic_level(cls, value: str) -> str:
+        if not value or value.startswith("/") or value.endswith("/"):
+            raise ValueError("must be non-empty and must not start or end with '/'")
+        if any(c in value for c in _TOPIC_FORBIDDEN):
+            raise ValueError("must not contain the MQTT wildcards '+' or '#'")
+        return value
+
+    @field_validator("device_id")
+    @classmethod
+    def _single_level(cls, value: str) -> str:
+        if "/" in value:
+            raise ValueError("must be a single topic level (no '/')")
+        return value
+
+    def topic(self, kind: str) -> str:
+        """E.g. topic("detections") -> "edgedet/rpi4-desk/detections"."""
+        return f"{self.topic_prefix}/{self.device_id}/{kind}"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="EDGEDET_",
@@ -111,8 +163,14 @@ class Settings(BaseSettings):
     source: SourceConfig = Field(default_factory=SourceConfig)
     model: ModelConfig = Field(default_factory=ModelConfig)
     preview: PreviewConfig = Field(default_factory=PreviewConfig)
+    mqtt: MqttConfig = Field(default_factory=MqttConfig)
+    jsonl_path: Path | None = Field(
+        default=None, description="Also append every detection message to this JSON Lines file."
+    )
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
-    stats_interval_s: float = Field(default=10.0, gt=0, description="Seconds between stats logs.")
+    stats_interval_s: float = Field(
+        default=10.0, gt=0, description="Seconds between stats logs and MQTT stats messages."
+    )
 
     @field_validator("log_level", mode="before")
     @classmethod

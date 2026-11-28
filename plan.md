@@ -1,6 +1,6 @@
 # edge-object-detector: Implementation Plan
 
-**Status:** M0 and M1 done. Decisions are recorded in §11; differences between this plan and the code are in §12. The next step is milestone M2 (MQTT).
+**Status:** M0, M1 and M2 done. Decisions are recorded in §11; differences between this plan and the code are in §12. The next step is milestone M3 (Docker on PC).
 
 This project is a real-time object detector built on YOLO26. It runs on a PC and on a Raspberry Pi 4, and publishes its detections over MQTT. An optional Node-RED dashboard can run on any machine.
 
@@ -335,6 +335,22 @@ MQTT comes **before** Docker: it is pure Python and easy to test on the PC, so t
 - **`tools/make_sample_video.py`** (not in the plan) builds a deterministic 720p test clip from still images, so PC and Pi benchmarks use the same input.
 
 **Not tested in M1:** a real USB webcam (none on the development PC). The camera code path is covered by unit tests with a fake capture device; a real webcam check is still needed.
+
+### M2 (2026-11-28)
+
+**Tested against a real broker** (Mosquitto 2.1.4 in Docker):
+- One `detections` message per frame including empty ones, `stats` at the configured interval, retained `status` `online` → `offline` (`shutdown`) on SIGTERM.
+- Broker stopped for 15 s during a run: the detector kept its frame rate (~9.5 fps, inference unaffected), logged the loss once, dropped and counted 145 messages, reconnected by itself about 6 s after the broker returned (backoff) and republished `online`.
+- `kill -9` of the detector: the broker published the Last Will, `offline` with reason `connection lost`.
+- Unknown broker host: a warning and retries; with `mqtt.required: true`, exit code 1.
+
+**Differences from the plan:**
+- **Messages carry more than §5.2 listed:** `source`, `fps`, and `model.input_size` (instead of `input_size` alone); status messages include the edgedet version, model and source. The Last Will has `timestamp: null` because the broker, not the detector, sends it.
+- **Stats reach sinks through a new optional `Sink.on_stats()` hook**, so the pipeline stays unaware of MQTT.
+- **The JSONL sink** (`jsonl_path`), postponed from M1, writes the same detection messages to a file.
+- **No CLI flags for MQTT:** it is configured in YAML or `EDGEDET_MQTT__*` variables, keeping the CLI small as decided.
+- **MQTT 3.1.1, no TLS** (production security is a non-goal for this version).
+- **`tests/test_mqtt_broker.py`** is an opt-in integration test against a real broker (`EDGEDET_TEST_BROKER=host:port`).
 
 ## 13. Sources
 

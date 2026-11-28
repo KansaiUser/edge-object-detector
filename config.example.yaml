@@ -31,5 +31,20 @@ preview:
   enabled: false        # native runs only (needs the 'preview' extra and a display)
   window_name: edge-object-detector
 
+mqtt:                   # topics and message format: docs/mqtt-schema.md
+  enabled: false
+  host: localhost       # broker on this machine, another container, or another computer
+  port: 1883
+  username: null
+  password: null        # better: set EDGEDET_MQTT__PASSWORD in the environment
+  client_id: null       # null = "edgedet-<device_id>"
+  topic_prefix: edgedet
+  device_id: my-camera  # default: the hostname (random inside containers, so set it!)
+  qos: 0                # detections QoS; status always uses QoS 1, stats QoS 0
+  keepalive_s: 30
+  required: false       # true = exit on unknown host / rejected credentials
+
+jsonl_path: null        # e.g. detections.jsonl: also write every detection message to a file
+
 log_level: INFO         # DEBUG logs every frame's detections
-stats_interval_s: 10    # seconds between "stats:" log lines
+stats_interval_s: 10    # seconds between "stats:" log lines and MQTT stats messages

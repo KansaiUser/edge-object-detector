@@ -97,6 +97,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # Imported late: these modules need OpenCV and the inference runtime.
     from edgedet.inference.base import ModelError
+    from edgedet.sinks.mqtt import MqttError
     from edgedet.sinks.preview import PreviewError
     from edgedet.sources.base import SourceError
 
@@ -104,7 +105,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "run":
             return _cmd_run(settings)
         return _cmd_bench(settings, args.frames, args.warmup, args.output)
-    except (ConfigError, ModelError, PreviewError, SourceError) as exc:
+    except (ConfigError, ModelError, MqttError, PreviewError, SourceError) as exc:
         log.error("%s", exc)
         return EXIT_ERROR
     except KeyboardInterrupt:
@@ -146,29 +147,59 @@ def _install_stop_handlers(pipeline: Any) -> None:
 
 def _cmd_run(settings: Settings) -> int:
     from edgedet.app import Pipeline
-    from edgedet.sinks.base import Sink
-    from edgedet.sinks.log import LogSink
     from edgedet.sources.factory import create_source
 
     detector = _create_detector(settings)
-    sinks: list[Sink] = [LogSink()]
-    if settings.preview.enabled:
-        from edgedet.sinks.preview import PreviewSink
-
-        sinks.append(PreviewSink(settings.preview.window_name))
-
     source = create_source(settings.source)
+    sinks = _create_sinks(settings, detector, source.name)
     pipeline = Pipeline(source, detector, sinks, stats_interval_s=settings.stats_interval_s)
     _install_stop_handlers(pipeline)
+    m = settings.mqtt
     log.info(
-        "starting: source %s, model %s, preview %s",
+        "starting: source %s, model %s, preview %s, mqtt %s",
         source.name,
         settings.model.path,
         "on" if settings.preview.enabled else "off",
+        f"{m.host}:{m.port} ({m.topic_prefix}/{m.device_id})" if m.enabled else "off",
     )
     with detector:
-        pipeline.run()
+        pipeline.run()  # closes the sinks, also on errors
     return EXIT_OK
+
+
+def _create_sinks(settings: Settings, detector: Any, source_name: str) -> list[Any]:
+    """Build the configured sinks; if one fails, close the ones already created."""
+    from edgedet.sinks.log import LogSink
+
+    sinks: list[Any] = [LogSink()]
+    try:
+        if settings.preview.enabled:
+            from edgedet.sinks.preview import PreviewSink
+
+            sinks.append(PreviewSink(settings.preview.window_name))
+        if settings.jsonl_path is not None:
+            from edgedet.sinks.jsonl import JsonlSink
+
+            sinks.append(JsonlSink(settings.jsonl_path, settings.mqtt.device_id))
+        if settings.mqtt.enabled:
+            from edgedet.sinks.mqtt import MqttSink
+
+            info = detector.info
+            details = {
+                "version": __version__,
+                "source": source_name,
+                "model": {
+                    "name": info.model_name,
+                    "backend": info.backend,
+                    "input_size": [info.input_width, info.input_height],
+                },
+            }
+            sinks.append(MqttSink(settings.mqtt, details))
+    except BaseException:
+        for sink in sinks:
+            sink.close()
+        raise
+    return sinks
 
 
 def _cmd_bench(settings: Settings, frames: int, warmup: int, output: Path | None) -> int:

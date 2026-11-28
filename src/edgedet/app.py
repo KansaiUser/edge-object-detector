@@ -104,7 +104,11 @@ class Pipeline:
                         break
                     now = time.monotonic()
                     if now >= next_stats:
-                        log.info("stats: %s", self.metrics.log_line(self.source.dropped_frames))
+                        dropped = self.source.dropped_frames
+                        log.info("stats: %s", self.metrics.log_line(dropped))
+                        snapshot = self.metrics.snapshot(now - start, dropped)
+                        for sink in self.sinks:
+                            sink.on_stats(snapshot)
                         next_stats = now + self.stats_interval_s
                 dropped = self.source.dropped_frames
         finally:

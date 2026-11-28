@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Iterable, Mapping
+from typing import Any
 
 import numpy as np
 
@@ -51,6 +52,20 @@ class PipelineMetrics:
 
     def stage_summary(self) -> dict[str, dict[str, float]]:
         return {stage: summarize(values) for stage, values in self._stages.items() if values}
+
+    def snapshot(self, uptime_s: float, dropped_frames: int) -> dict[str, Any]:
+        """Statistics for the stats message: throughput and p50/p95 per stage."""
+        fps = self.fps
+        return {
+            "uptime_s": round(uptime_s, 1),
+            "frames": self.frames,
+            "fps": round(fps, 2) if fps is not None else None,
+            "dropped_frames": dropped_frames,
+            "timings_ms": {
+                stage: {"p50": s["p50"], "p95": s["p95"]}
+                for stage, s in self.stage_summary().items()
+            },
+        }
 
     def log_line(self, dropped_frames: int = 0) -> str:
         stages = self.stage_summary()
