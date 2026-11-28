@@ -1,0 +1,17 @@
+# Overlay: give the detector a USB camera. Enabled through COMPOSE_FILE in .env:
+#   COMPOSE_FILE=compose.yaml:compose.camera.yaml
+#
+# The host device (CAMERA_DEVICE) always appears as /dev/video0 inside the container, so
+# EDGEDET_SOURCE__URI stays "0". If the device doesn't exist, `docker compose up` fails with
+# "error gathering device information ... no such file or directory".
+
+services:
+  detector:
+    devices:
+      - ${CAMERA_DEVICE:-/dev/video0}:/dev/video0
+    group_add:
+      # The container user is not root; membership of the host's 'video' group grants
+      # access to the camera. Numeric id: `getent group video` (44 on Debian/Raspberry Pi OS).
+      - "${VIDEO_GID:-44}"
+    environment:
+      EDGEDET_SOURCE__URI: "0"

@@ -34,3 +34,8 @@ bench-results/
 # Export environment and caches (tools/export_model.py)
 .venv-export/
 .cache/
+
+# Docker deployment: local settings and media
+deploy/*/.env
+deploy/*/media/*
+!deploy/*/media/.gitkeep

@@ -1,0 +1,45 @@
+# The detector service on its own. The MQTT broker and Node-RED are NOT part of this
+# project: the detector connects to whatever broker MQTT host points at (this machine,
+# another container, a Raspberry Pi, a server).
+#
+#   cp .env.example .env      # then edit .env
+#   docker compose up -d      # COMPOSE_FILE in .env decides camera vs. video-file mode
+#
+# Settings come from .env: EDGEDET_* variables configure the detector (see
+# config.example.yaml in the repository root), the others below configure Compose.
+
+name: edgedet-detector
+
+services:
+  detector:
+    image: edge-object-detector:${IMAGE_TAG:-latest}
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    init: true  # forward SIGTERM properly and reap child processes
+    # A stable hostname (instead of a random container id) for logs and benchmark reports.
+    hostname: ${EDGEDET_MQTT__DEVICE_ID:-detector}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Defaults for running in a container; anything set in .env takes precedence.
+      EDGEDET_MQTT__ENABLED: ${EDGEDET_MQTT__ENABLED:-true}
+      EDGEDET_MQTT__HOST: ${EDGEDET_MQTT__HOST:-host.docker.internal}
+      # The container's hostname is random, so give the device a stable name.
+      EDGEDET_MQTT__DEVICE_ID: ${EDGEDET_MQTT__DEVICE_ID:-detector}
+    extra_hosts:
+      # Lets MQTT host "host.docker.internal" reach a broker running on this machine.
+      - host.docker.internal:host-gateway
+    volumes:
+      # Exported model files (tools/export_model.py); read-only, never downloaded at start.
+      - ${MODELS_DIR:-../../models}:/app/models:ro
+      # Video files / image folders for testing without a camera.
+      - ${MEDIA_DIR:-./media}:/app/media:ro
+    stop_grace_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

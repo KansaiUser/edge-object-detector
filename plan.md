@@ -1,6 +1,6 @@
 # edge-object-detector: Implementation Plan
 
-**Status:** M0, M1 and M2 done. Decisions are recorded in §11; differences between this plan and the code are in §12. The next step is milestone M3 (Docker on PC).
+**Status:** M0 to M3 done. Decisions are recorded in §11; differences between this plan and the code are in §12. The next step is milestone M4 (Raspberry Pi 4).
 
 This project is a real-time object detector built on YOLO26. It runs on a PC and on a Raspberry Pi 4, and publishes its detections over MQTT. An optional Node-RED dashboard can run on any machine.
 
@@ -351,6 +351,24 @@ MQTT comes **before** Docker: it is pure Python and easy to test on the PC, so t
 - **No CLI flags for MQTT:** it is configured in YAML or `EDGEDET_MQTT__*` variables, keeping the CLI small as decided.
 - **MQTT 3.1.1, no TLS** (production security is a non-goal for this version).
 - **`tests/test_mqtt_broker.py`** is an opt-in integration test against a real broker (`EDGEDET_TEST_BROKER=host:port`).
+
+### M3 (2026-11-28)
+
+**Tested on the PC (Docker 29.9, Compose 5.6):**
+- The image builds from `uv.lock` (exact versions, headless OpenCV with V4L2 and FFmpeg, no GUI, no PyTorch); 677 MB, mostly OpenCV and ONNX Runtime. Runs as uid 10001.
+- **Video-file mode:** the container reached a broker on the host via `host.docker.internal`, published every frame, and `docker compose down` stopped it in under 1 s with the `offline` (`shutdown`) status.
+- **Camera mode with a real webcam** (Logitech C920, which became available during M3): 1280x720 MJPG, about 8 fps, camera access as non-root through `group_add` (video group).
+- **M1's open point, a real webcam, is therefore also covered** (in Docker; the native preview with a webcam is still for the user to try).
+- **Errors:** a missing host device makes `docker compose up` fail with Docker's own clear message; a device that isn't a camera gives our `cannot open camera:0` error, and `restart: unless-stopped` keeps retrying.
+- **Performance:** no measurable container overhead; a warm laptop CPU (84 °C) cost about 25 % (see docs/performance.md).
+
+**Differences from the plan:**
+- **Configuration in Docker is one `.env` file** (Compose settings + `EDGEDET_*` variables passed with `env_file`) rather than a mounted `config.yaml`. A YAML file can still be mounted and passed with `command: ["run", "--config", ...]`.
+- **Camera vs. video-file mode** is chosen with `COMPOSE_FILE` in `.env` (`compose.yaml` + `compose.camera.yaml` overlay), because a `devices:` entry fails on machines without that device.
+- **Container defaults:** MQTT on, broker `host.docker.internal` (via `extra_hosts: host-gateway`), device id `detector`, which is also the container hostname.
+- **No Makefile:** plain `docker compose` commands, documented in docs/deployment.md, are enough.
+- **Benchmark reports from a container** are saved with a bind mount and `--user $(id -u):$(id -g)`.
+- **New docs:** docs/deployment.md and docs/troubleshooting.md (the latter was planned for M8).
 
 ## 13. Sources
 
