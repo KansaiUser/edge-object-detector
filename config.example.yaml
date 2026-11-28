@@ -1,0 +1,35 @@
+# edge-object-detector configuration. Copy to config.yaml and pass it with --config.
+#
+# Priority: command line > environment variables > this file > built-in defaults.
+# Every key can also be set as an environment variable: EDGEDET_<SECTION>__<KEY>, e.g.
+#   EDGEDET_SOURCE__URI=/dev/video2  EDGEDET_MODEL__CONFIDENCE=0.5
+#   EDGEDET_MODEL__CLASSES='["person", "car"]'
+
+source:
+  # Camera index ("0") or device ("/dev/video0"), a video file, a folder of images,
+  # or a stream URL (rtsp://..., tcp://...).
+  uri: "0"
+  kind: auto            # auto | camera | video | images | stream
+  # Camera only:
+  width: 1280
+  height: 720
+  fps: null             # null = camera default
+  fourcc: MJPG          # MJPG is the safe choice for 720p on a Raspberry Pi's USB bus
+  max_read_failures: 30 # consecutive failed reads before giving up
+  # Files only:
+  realtime: false       # true = play video files at their own frame rate
+  loop: false           # true = restart at the end
+
+model:
+  path: models/yolo26n-640.onnx   # or models/yolo26n-320.onnx (much faster, less accurate)
+  backend: onnxruntime
+  confidence: 0.4
+  classes: []           # e.g. [person, car]; empty = all 80 COCO classes
+  threads: null         # CPU threads for inference; null = runtime default
+
+preview:
+  enabled: false        # native runs only (needs the 'preview' extra and a display)
+  window_name: edge-object-detector
+
+log_level: INFO         # DEBUG logs every frame's detections
+stats_interval_s: 10    # seconds between "stats:" log lines

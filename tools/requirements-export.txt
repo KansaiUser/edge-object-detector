@@ -1,0 +1,13 @@
+# Export-only dependencies. Install on a PC, never in the runtime image.
+#
+# Install CPU-only PyTorch FIRST (avoids downloading the CUDA libraries), then this file:
+#   uv venv .venv-export --python 3.12
+#   uv pip install --python .venv-export torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   uv pip install --python .venv-export -r tools/requirements-export.txt
+#
+# ultralytics is pinned: the export arguments (nms=False) and the output layout of the
+# NMS-free head were verified against this exact version.
+ultralytics==8.4.220
+onnx>=1.17,<2
+onnxslim>=0.1.50
+onnxruntime>=1.20,<2

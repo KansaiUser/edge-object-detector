@@ -1,6 +1,6 @@
 # edge-object-detector: Implementation Plan
 
-**Status:** approved decisions recorded in §11. No implementation code has been written yet. The next step is milestone M0.
+**Status:** M0 and M1 done. Decisions are recorded in §11; differences between this plan and the code are in §12. The next step is milestone M2 (MQTT).
 
 This project is a real-time object detector built on YOLO26. It runs on a PC and on a Raspberry Pi 4, and publishes its detections over MQTT. An optional Node-RED dashboard can run on any machine.
 
@@ -314,7 +314,29 @@ MQTT comes **before** Docker: it is pure Python and easy to test on the PC, so t
 | 7 | Milestone order | MQTT before Docker; NCNN as conditional M7 |
 | 8 | Who creates the repository | Created locally as in decision 1; publishing to GitHub happens later |
 
-## 12. Sources
+## 12. Implementation notes and deviations
+
+### M1 (2026-11-28)
+
+**Verified during M1** (these were open questions in §2 and §10):
+- Ultralytics 8.4.220 uses **`nms=False`** for the NMS-free head; the exported ONNX file has output `(1, 300, 6)` and metadata with `names`, `imgsz` and `end2end: True`.
+- In 8.4.220, NCNN export **switches the end-to-end head off** (confirmed in the exporter source), so an NCNN backend needs host-side NMS (§10 risk 4).
+- onnxruntime 1.32 publishes **aarch64 wheels for Python 3.11** (manylinux_2_28; Bookworm's glibc 2.36 satisfies this). §10 risk 5 is resolved for ONNX Runtime; `ncnn` still to check.
+- Our ONNX Runtime backend reproduces Ultralytics' own predictions exactly (same classes and confidences, boxes within 0.1 px), so the letterbox and decoding match the reference. This is a regression test.
+
+**Differences from the plan:**
+- **`Detector.infer()` returns `InferenceOutput`**, not a bare `list[Detection]`: the detections plus preprocess / inference / postprocess times, so stage timings come from the backend that knows them.
+- **The command line has two commands**, `edgedet run` and `edgedet bench`, and also accepts `--model` (handy for comparing models in benchmarks). Other settings stay in YAML or environment variables.
+- **OpenCV is two mutually exclusive extras** (`preview` = opencv-python, `headless` = opencv-python-headless) instead of a core dependency, because both packages provide `cv2` and must not be installed together.
+- **Module names:** `sources/files.py` (video file + image folder) and `sources/live.py` (camera + stream, threaded) instead of `opencv_source.py`, `image_folder.py` and `threaded.py`; `logsetup.py` instead of `logging.py` (avoids shadowing the standard library); `results.py` holds `FrameResult`.
+- **Shared decoding:** `inference/end2end.py` decodes the NMS-free output and is reusable by any future backend that returns the same layout (TensorRT, OpenVINO). `inference/nms.py` is postponed to M7, when NCNN first needs it.
+- **No JSONL sink yet.** It shares the message format, so it comes with M2.
+- **Raspberry Pi temperature / throttle reporting** moves to M4, where it can be tested.
+- **`tools/make_sample_video.py`** (not in the plan) builds a deterministic 720p test clip from still images, so PC and Pi benchmarks use the same input.
+
+**Not tested in M1:** a real USB webcam (none on the development PC). The camera code path is covered by unit tests with a fake capture device; a real webcam check is still needed.
+
+## 13. Sources
 
 - [Ultralytics: YOLO26 on Raspberry Pi](https://docs.ultralytics.com/guides/raspberry-pi)
 - [Ultralytics: End-to-end detection in YOLO26](https://docs.ultralytics.com/guides/end2end-detection)

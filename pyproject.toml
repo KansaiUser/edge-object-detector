@@ -10,18 +10,35 @@ readme = "README.md"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-# Runtime dependencies are added in the milestone that first needs them (M1: inference and
-# sources, M2: MQTT), so that every pinned dependency has a reason to be here.
-dependencies = []
+# Runtime dependencies are added in the milestone that first needs them, so that every
+# pinned dependency has a reason to be here.
+#
+# OpenCV is deliberately NOT a core dependency: its two wheels both provide the `cv2` module
+# and must not be installed together. Choose exactly one extra:
+#   headless  -> opencv-python-headless (containers, Raspberry Pi, servers)
+#   preview   -> opencv-python          (native runs with the preview window)
+dependencies = [
+    "numpy>=1.26,<3",
+    "pydantic>=2.7,<3",
+    "pydantic-settings[yaml]>=2.4,<3",
+]
+
+[project.optional-dependencies]
+onnx = ["onnxruntime>=1.20,<2"]
+headless = ["opencv-python-headless>=4.9"]
+preview = ["opencv-python>=4.9"]
 
 [project.scripts]
-edgedet = "edgedet.__main__:main"
+edgedet = "edgedet.cli:main"
 
 [dependency-groups]
 dev = [
     "pytest>=8.3,<9",
     "ruff>=0.8,<1",
 ]
+
+[tool.uv]
+conflicts = [[{ extra = "headless" }, { extra = "preview" }]]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/edgedet"]

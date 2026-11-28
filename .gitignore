@@ -30,3 +30,7 @@ bench-results/
 .vscode/
 .idea/
 .DS_Store
+
+# Export environment and caches (tools/export_model.py)
+.venv-export/
+.cache/
