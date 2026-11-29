@@ -5,7 +5,8 @@ published as structured JSON over **MQTT**, so any consumer, for example the opt
 Node-RED dashboard, can use them on the same machine or another one.
 
 Inspired by [tiny_yolov2_onnx_cam](https://github.com/tsutof/tiny_yolov2_onnx_cam), rewritten
-from scratch. See [plan.md](plan.md) for the architecture, decisions and milestones.
+from scratch. See [docs/architecture.md](docs/architecture.md) for diagrams of the system and
+[plan.md](plan.md) for the decisions and milestones.
 
 > **Status: M3 done.** Detection from a webcam, video file, image folder or stream, with an
 > optional preview window, a benchmark command, MQTT publishing, and a Docker deployment.
@@ -144,7 +145,7 @@ src/edgedet/
 tools/            export_model.py, make_sample_video.py (PC only)
 docker/           Dockerfile (amd64 + arm64, no PyTorch, non-root)
 deploy/detector/  Compose files for the detector container (+ camera overlay, .env.example)
-docs/             deployment, MQTT schema, performance, troubleshooting
+docs/             architecture, deployment, MQTT schema, performance, troubleshooting
 tests/            no camera, display or edge device needed
 models/           exported model files (not committed)
 ```
