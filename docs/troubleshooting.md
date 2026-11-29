@@ -41,6 +41,9 @@ Start with the logs: `docker compose logs --tail 50` (Docker) or the terminal ou
 | A subscriber shows an old `status` for a device that no longer exists | The status is retained. Clear it: `mosquitto_pub -h <host> -t edgedet/<device_id>/status -r -n`. |
 | Two detectors overwrite each other's status | They use the same `EDGEDET_MQTT__DEVICE_ID`. Give each device a unique id. |
 
+Problems with the broker container or the Node-RED dashboard: see the troubleshooting table
+in [dashboard.md](dashboard.md#troubleshooting).
+
 ## Preview (native runs only)
 
 | Symptom | Cause and fix |

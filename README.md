@@ -8,9 +8,9 @@ Inspired by [tiny_yolov2_onnx_cam](https://github.com/tsutof/tiny_yolov2_onnx_ca
 from scratch. See [docs/architecture.md](docs/architecture.md) for diagrams of the system and
 [plan.md](plan.md) for the decisions and milestones.
 
-> **Status: M3 done.** Detection from a webcam, video file, image folder or stream, with an
-> optional preview window, a benchmark command, MQTT publishing, and a Docker deployment.
-> Raspberry Pi 4 validation (M4) is next.
+> **Status: M0–M3 and M6 done.** Detection from a webcam, video file, image folder or stream,
+> with an optional preview window, a benchmark command, MQTT publishing, a Docker deployment,
+> and a Node-RED dashboard. Raspberry Pi 4 validation (M4) is next.
 
 ## 1. Install (PC, for development)
 
@@ -120,10 +120,24 @@ passed in and the models mounted read-only. It assumes nothing about where the b
 Details, video-file mode and benchmarking in a container: [docs/deployment.md](docs/deployment.md).
 Problems: [docs/troubleshooting.md](docs/troubleshooting.md).
 
-## 7. Develop
+## 7. Dashboard (Node-RED)
 
 ```bash
-uv run pytest             # tests; those needing the exported model or samples skip without them
+cd deploy/broker  && docker compose up -d            # MQTT broker (Mosquitto), port 1883
+cd ../nodered     && docker compose up -d --build    # Node-RED with the dashboard
+```
+
+Then run a detector with MQTT on (section 4 or 6) and open
+**http://localhost:1880/dashboard**: status (online, no frames, offline), people and objects
+in view, frame rate and inference time, a 10-minute chart, the latest detections, and every
+detector that publishes to the broker. Broker and Node-RED can each run on any machine; set
+`MQTT_HOST` in `deploy/nodered/.env` to the broker's address. Details, other machines,
+passwords and editing the flow: [docs/dashboard.md](docs/dashboard.md).
+
+## 8. Develop
+
+```bash
+uv run pytest             # tests; those needing the model, samples or Node.js skip without them
 EDGEDET_TEST_BROKER=localhost:1883 uv run pytest tests/test_mqtt_broker.py   # against a real broker
 uv run ruff check .       # lint
 uv run ruff format .      # format
@@ -145,7 +159,10 @@ src/edgedet/
 tools/            export_model.py, make_sample_video.py (PC only)
 docker/           Dockerfile (amd64 + arm64, no PyTorch, non-root)
 deploy/detector/  Compose files for the detector container (+ camera overlay, .env.example)
-docs/             architecture, deployment, MQTT schema, performance, troubleshooting
+deploy/broker/    Compose file + mosquitto.conf for an MQTT broker
+deploy/nodered/   Compose file, Dockerfile and settings for Node-RED with Dashboard 2.0
+flows/            the Node-RED flow (detections-dashboard.json)
+docs/             architecture, dashboard, deployment, MQTT schema, performance, troubleshooting
 tests/            no camera, display or edge device needed
 models/           exported model files (not committed)
 ```

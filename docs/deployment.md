@@ -1,7 +1,8 @@
 # Running the detector in Docker
 
 The detector runs in its own container. The MQTT broker and Node-RED are separate: the
-detector only needs the address of *a* broker, wherever it runs.
+detector only needs the address of *a* broker, wherever it runs. Containers for a broker and
+the Node-RED dashboard are described in [dashboard.md](dashboard.md).
 
 ```
  this machine                                        anywhere

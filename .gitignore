@@ -39,3 +39,7 @@ bench-results/
 deploy/*/.env
 deploy/*/media/*
 !deploy/*/media/.gitkeep
+
+# Node-RED writes these next to the flow file (encrypted credentials, backup on deploy)
+flows/*_cred.json
+flows/.*.backup

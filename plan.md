@@ -1,6 +1,6 @@
 # edge-object-detector: Implementation Plan
 
-**Status:** M0 to M3 done. Decisions are recorded in §11; differences between this plan and the code are in §12. The next step is milestone M4 (Raspberry Pi 4).
+**Status:** M0 to M3 and M6 done (M6 moved ahead of M4, see §9.1). Decisions are recorded in §11; differences between this plan and the code are in §12. The next step is milestone M4 (Raspberry Pi 4).
 
 This project is a real-time object detector built on YOLO26. It runs on a PC and on a Raspberry Pi 4, and publishes its detections over MQTT. An optional Node-RED dashboard can run on any machine.
 
@@ -289,6 +289,15 @@ MQTT comes **before** Docker: it is pure Python and easy to test on the PC, so t
 | **M7** | NCNN backend *(only if M4 numbers justify it)* | Same contract tests as ONNX pass; detections roughly match ONNX on fixture images. Pi 4 bench comparison recorded. Selected by changing one config line. |
 | **M8** | Documentation, cleanup, end-to-end check | README quick start for each scenario, troubleshooting guide, walkthrough on a fresh machine. Optional: CSI camera via `rpicam-vid` stream, documented. |
 
+### 9.1 Change of plan (2026-11-29): M6 before M4
+
+The table above is the original plan and is kept unchanged. This change was made later:
+
+- **New order:** M0–M3, **M6**, M4, M5, M7, M8. Setting up the Raspberry Pi took longer than expected, and the Node-RED dashboard doesn't depend on it: Node-RED only reads the MQTT messages, which are the same whether the detector runs on the PC or on the Pi.
+- **M6 brings part of M5 forward:** the dashboard needs a broker, so `deploy/broker` (Mosquitto, anonymous access, persistent retained messages) was added in M6. Still in M5: the optional password file, the `all-in-one` Compose file, and testing the three scenarios of §6.2 across two machines.
+- **M6 acceptance criteria, adapted:** "a dashboard on the PC shows live data from the Pi's broker" becomes "a dashboard shows live data from a broker", tested on the PC with the detector running natively. The PC-to-Pi part is checked in M4/M5, without changes to the flow (only `MQTT_HOST`).
+- **Not yet checked:** how the dashboard looks at the Pi's lower frame rate. It refreshes once a second whatever the frame rate, so no problem is expected.
+
 ## 10. Risks and unknowns
 
 1. **Pi 4 speed is unknown** (about 2–6 fps at 320 px, **estimate**). Mitigation: 320 px input, NCNN in M7, measure before promising anything.
@@ -370,6 +379,30 @@ MQTT comes **before** Docker: it is pure Python and easy to test on the PC, so t
 - **Benchmark reports from a container** are saved with a bind mount and `--user $(id -u):$(id -g)`.
 - **New docs:** docs/deployment.md and docs/troubleshooting.md (the latter was planned for M8).
 
+### M6 (2026-11-29, done before M4, see §9.1)
+
+**Delivered:** `deploy/broker` (Mosquitto 2.1.4), `deploy/nodered` (Node-RED 5.0.10 image with FlowFuse Dashboard 2.0 v1.37.0, `settings.js`, Compose file), `flows/detections-dashboard.json`, `tests/test_nodered_flow.py`, `docs/dashboard.md` with a screenshot.
+
+**Verified first:** the old `node-red-dashboard` is marked on npm as "No longer maintained"; FlowFuse Dashboard 2.0 is the successor (the "to verify" in §7).
+
+**Tested on the PC** (broker container on port 1884 because 1883 was taken by an existing broker; the detector running natively on the sample video; the page checked in Firefox):
+- The flow loads with no errors. Broker address, port and topic come from environment variables (`${MQTT_HOST}` etc. in the nodes), so the same file works on any machine.
+- Live data: status, people/objects, frame rate, inference time with p95, model, chart, detections table, all-detectors table.
+- Two detectors at once: the dropdown lists both.
+- `kill -9` of a detector: the Last Will shows `offline (connection lost)`. Clean stop: `offline (shutdown)`. Broker stopped: "Broker: connecting", and Node-RED reconnected within seconds once it was back.
+- An empty retained status removes a device from the list.
+- Deploy from the editor (through the admin API) rewrites the flow file in the same format as the committed one, so edits made in the editor give clean diffs.
+- Editor password via `NODERED_ADMIN_PASSWORD_HASH`: editor API 401 without login, correct and wrong passwords behave as expected, dashboard stays open.
+
+**Differences from the plan (§7):**
+- **All dashboard logic is in one function node** that keeps each detector's latest messages and refreshes the widgets **once a second**, so a fast detector can't flood the browser. It is tested in Node.js by `tests/test_nodered_flow.py` (skipped without `node`).
+- **"Stale" uses the dashboard's own clock** (message arrival), so the detector's and the dashboard's clocks don't have to agree.
+- **Several detectors:** the dashboard has a device dropdown and an "All detectors" table, which §7 didn't mention.
+- **Broker connection state** is shown too (from Node-RED's MQTT node status).
+- **The flow is mounted from the repository**, not copied into the image, so changes made in the editor land in git. Node-RED runs as uid 1000 and needs write access to `flows/`.
+- **Safe defaults:** Node-RED's port is bound to `127.0.0.1` unless `NODERED_BIND=0.0.0.0`; the editor gets a password when `NODERED_ADMIN_PASSWORD_HASH` is set. The broker accepts anonymous clients on all interfaces (trusted networks; passwords in M5).
+- **Docs:** `docs/dashboard.md` rather than a section in a general guide.
+
 ## 13. Sources
 
 - [Ultralytics: YOLO26 on Raspberry Pi](https://docs.ultralytics.com/guides/raspberry-pi)
@@ -377,6 +410,8 @@ MQTT comes **before** Docker: it is pure Python and easy to test on the PC, so t
 - [Ultralytics: Model export](https://docs.ultralytics.com/modes/export/)
 - [Ultralytics: ONNX integration](https://docs.ultralytics.com/integrations/onnx)
 - [Ultralytics license](https://www.ultralytics.com/license)
+- [FlowFuse Dashboard 2.0 (`@flowfuse/node-red-dashboard`)](https://dashboard.flowfuse.com/)
+- [Node-RED: running under Docker](https://nodered.org/docs/getting-started/docker)
 - [Roboflow: YOLO26 licensing](https://roboflow.com/model-licenses/yolo26)
 - [YOLO26 edge benchmark study (aquaculture, Pi 5)](https://arxiv.org/pdf/2607.09835)
 - [Thermal HAR on Raspberry Pi 5 (MDPI)](https://www.mdpi.com/2079-9292/15/20/4851)

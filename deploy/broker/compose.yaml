@@ -1,0 +1,33 @@
+# An MQTT broker (Mosquitto) on its own. Detectors publish to it; Node-RED and other tools
+# subscribe. It can run on the PC, on a Raspberry Pi or on a server.
+#
+#   docker compose up -d
+#
+# Optional settings in .env (see .env.example): BROKER_PORT, BROKER_BIND, MOSQUITTO_TAG.
+
+name: edgedet-broker
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:${MOSQUITTO_TAG:-2.1.4-alpine}
+    restart: unless-stopped
+    ports:
+      # 0.0.0.0 = reachable from other machines (detectors on a Raspberry Pi, for example).
+      - "${BROKER_BIND:-0.0.0.0}:${BROKER_PORT:-1883}:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    healthcheck:
+      # $SYS/broker/version is a retained message, so this returns at once if the broker works.
+      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/broker/version", "-C", "1", "-W", "3"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  mosquitto-data:

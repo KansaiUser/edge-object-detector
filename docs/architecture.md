@@ -1,8 +1,9 @@
 # Architecture
 
-State after milestone M3. Two views: the whole system (which folders and scripts are used,
-where and when), and the code inside `src/edgedet/`. The reasoning behind the design is in
-[plan.md](../plan.md).
+State after milestones M3 and M6 (the Node-RED dashboard was built before the Raspberry Pi
+milestone M4; see plan.md). Two views: the whole system (which folders and scripts are
+used, where and when), and the code inside `src/edgedet/`. The reasoning behind the design
+is in [plan.md](../plan.md).
 
 ## 1. The system: folders and scripts
 
@@ -32,9 +33,17 @@ flowchart LR
 
   native --> preview["Preview window<br/>(native only)"]
   native --> bench["bench-results/*.json"]
-  native -- "JSON over MQTT" --> broker["MQTT broker<br/>Mosquitto, anywhere"]
+  native -- "JSON over MQTT" --> broker["MQTT broker: Mosquitto, any machine<br/>deploy/broker/compose.yaml<br/>+ mosquitto.conf (or your own broker)"]
   docker -- "JSON over MQTT" --> broker
-  broker --> subs["Subscribers<br/>mosquitto_sub, MQTT Explorer,<br/>Node-RED (M6)"]
+
+  subgraph NR["Node-RED container, any machine"]
+    nodered["deploy/nodered/<br/>Dockerfile, compose.yaml, settings.js"]
+    flow["flows/detections-dashboard.json<br/>(mounted; Deploy saves back here)"]
+    flow --> nodered
+  end
+  broker -- "subscribe edgedet/+/+" --> nodered
+  nodered -- "HTTP :1880/dashboard" --> browser["Browser<br/>(PC, phone)"]
+  broker --> subs["Other subscribers<br/>mosquitto_sub, MQTT Explorer"]
 ```
 
 ## 2. Inside the code: `src/edgedet/`
@@ -85,7 +94,10 @@ else changes.
 | `tools/` | export and sample-video scripts | PC only, rarely |
 | `models/` | exported `.onnx` files (not in git) | after exporting; copy to each machine |
 | `docker/Dockerfile` | how the image is built | rarely |
-| `deploy/detector/` | Compose files and your `.env` | to run in Docker |
-| `docs/` | architecture, deployment, MQTT format, performance, troubleshooting | reading |
+| `deploy/detector/` | Compose files and your `.env` | to run the detector in Docker |
+| `deploy/broker/` | Mosquitto Compose file and `mosquitto.conf` | to run a broker |
+| `deploy/nodered/` | Node-RED image (with Dashboard 2.0), Compose file, settings | to run the dashboard |
+| `flows/` | the Node-RED flow | by deploying from the Node-RED editor, then commit |
+| `docs/` | architecture, dashboard, deployment, MQTT format, performance, troubleshooting | reading |
 | `config.example.yaml` | every setting, explained | copy to `config.yaml` for native runs |
 | `.venv/`, `.venv-export/`, `.cache/`, `bench-results/` | generated locally (not in git) | never by hand |

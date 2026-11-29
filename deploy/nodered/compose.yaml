@@ -1,0 +1,48 @@
+# Node-RED with the edgedet dashboard (flows/detections-dashboard.json). It only subscribes to
+# an MQTT broker, so it can run on any machine that reaches the broker.
+#
+#   cp .env.example .env      # optional: broker address, port, password for the editor
+#   docker compose up -d --build
+#
+#   editor:     http://localhost:1880
+#   dashboard:  http://localhost:1880/dashboard
+
+name: edgedet-nodered
+
+services:
+  nodered:
+    image: edge-object-detector-nodered:${IMAGE_TAG:-latest}
+    build: .
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1 = this machine only. Set NODERED_BIND=0.0.0.0 to open the dashboard to other
+      # devices, and then also set an editor password (NODERED_ADMIN_PASSWORD_HASH).
+      - "${NODERED_BIND:-127.0.0.1}:${NODERED_PORT:-1880}:1880"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Read by the flow (${MQTT_HOST} etc. in its nodes); anything set in .env wins.
+      MQTT_HOST: ${MQTT_HOST:-host.docker.internal}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_TOPIC: ${MQTT_TOPIC:-edgedet/+/+}
+      STALE_AFTER_S: ${STALE_AFTER_S:-5}
+      # The flow file, mounted from the repository below.
+      FLOWS: /flows/detections-dashboard.json
+    extra_hosts:
+      # Lets MQTT_HOST "host.docker.internal" reach a broker running on this machine.
+      - host.docker.internal:host-gateway
+    volumes:
+      # Read-write, so "Deploy" in the editor saves into the repository. Node-RED runs as
+      # uid 1000 and must be able to write here (see docs/dashboard.md if your uid differs).
+      - ../../flows:/flows
+      # Node-RED's own data (installed extras, runtime settings, context).
+      - nodered-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  nodered-data:

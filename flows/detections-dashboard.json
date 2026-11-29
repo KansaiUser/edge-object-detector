@@ -1,0 +1,648 @@
+[
+    {
+        "id": "edgedet-tab",
+        "type": "tab",
+        "label": "edgedet dashboard",
+        "disabled": false,
+        "info": "Live view of the edgedet detectors that publish to the MQTT broker.\n\n- Broker address and topic come from environment variables: `MQTT_HOST`, `MQTT_PORT`,\n  `MQTT_TOPIC` (default `edgedet/+/+`), and `STALE_AFTER_S` (default 5).\n- Dashboard: http://<this machine>:1880/dashboard\n- Message format: docs/mqtt-schema.md. Setup: docs/dashboard.md.\n",
+        "env": []
+    },
+    {
+        "id": "edgedet-broker",
+        "type": "mqtt-broker",
+        "name": "edgedet broker",
+        "broker": "${MQTT_HOST}",
+        "port": "${MQTT_PORT}",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "30",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "edgedet-ui-base",
+        "type": "ui-base",
+        "name": "edgedet",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "edgedet-ui-theme",
+        "type": "ui-theme",
+        "name": "edgedet theme",
+        "colors": {
+            "surface": "#fcfcfd",
+            "primary": "#0d74ce",
+            "bgPage": "#f9f9fb",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9d9e0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "edgedet-ui-page",
+        "type": "ui-page",
+        "name": "Detections",
+        "ui": "edgedet-ui-base",
+        "path": "/",
+        "icon": "cctv",
+        "layout": "grid",
+        "theme": "edgedet-ui-theme",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "edgedet-g-detector",
+        "type": "ui-group",
+        "name": "Detector",
+        "page": "edgedet-ui-page",
+        "width": 4,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "edgedet-g-now",
+        "type": "ui-group",
+        "name": "In view now",
+        "page": "edgedet-ui-page",
+        "width": 4,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "edgedet-g-chart",
+        "type": "ui-group",
+        "name": "Over time (last 10 min)",
+        "page": "edgedet-ui-page",
+        "width": 4,
+        "height": 1,
+        "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "edgedet-g-table",
+        "type": "ui-group",
+        "name": "Latest detections",
+        "page": "edgedet-ui-page",
+        "width": 6,
+        "height": 1,
+        "order": 4,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "edgedet-g-devices",
+        "type": "ui-group",
+        "name": "All detectors",
+        "page": "edgedet-ui-page",
+        "width": 6,
+        "height": 1,
+        "order": 5,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "edgedet-comment",
+        "type": "comment",
+        "z": "edgedet-tab",
+        "name": "edgedet dashboard: see docs/dashboard.md",
+        "info": "Live view of the edgedet detectors that publish to the MQTT broker.\n\n- Broker address and topic come from environment variables: `MQTT_HOST`, `MQTT_PORT`,\n  `MQTT_TOPIC` (default `edgedet/+/+`), and `STALE_AFTER_S` (default 5).\n- Dashboard: http://<this machine>:1880/dashboard\n- Message format: docs/mqtt-schema.md. Setup: docs/dashboard.md.\n",
+        "x": 220,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "edgedet-mqtt-in",
+        "type": "mqtt in",
+        "z": "edgedet-tab",
+        "name": "edgedet messages",
+        "topic": "${MQTT_TOPIC}",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "edgedet-broker",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 200,
+        "y": 240,
+        "wires": [
+            [
+                "edgedet-state"
+            ]
+        ]
+    },
+    {
+        "id": "edgedet-tick",
+        "type": "inject",
+        "z": "edgedet-tab",
+        "name": "every second",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.5",
+        "topic": "tick",
+        "x": 200,
+        "y": 300,
+        "wires": [
+            [
+                "edgedet-state"
+            ]
+        ]
+    },
+    {
+        "id": "edgedet-device",
+        "type": "ui-dropdown",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-detector",
+        "name": "device",
+        "label": "Device",
+        "tooltip": "",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "multiple": false,
+        "chips": false,
+        "clearable": false,
+        "options": [],
+        "payload": "",
+        "topic": "select",
+        "topicType": "str",
+        "className": "",
+        "typeIsComboBox": false,
+        "msgTrigger": "onChange",
+        "x": 200,
+        "y": 360,
+        "wires": [
+            [
+                "edgedet-state"
+            ]
+        ]
+    },
+    {
+        "id": "edgedet-state",
+        "type": "function",
+        "z": "edgedet-tab",
+        "name": "dashboard state",
+        "func": "// Keeps the latest state of every detector seen on MQTT and renders the dashboard.\n//\n// Input messages:\n//   MQTT      <prefix>/<device_id>/detections | status | stats   (JSON text, docs/mqtt-schema.md)\n//   \"tick\"    every second: refresh the widgets (this also notices detectors that went quiet)\n//   \"select\"  from the device dropdown: msg.payload is the device to show\n//\n// The widgets are refreshed only on ticks, so the browser gets the same load whether a\n// detector sends 2 or 50 frames per second. Ages are measured with this machine's clock\n// (when a message arrived), so the detector's clock doesn't need to be in sync.\n//\n// Outputs: 0 device list   1 status   2 objects   3 people   4 frame rate   5 inference\n//          6 model/source  7 detections table      8 chart    9 devices table\n\nconst STALE_AFTER_S = Number(env.get(\"STALE_AFTER_S\")) || 5;\nconst KINDS = [\"detections\", \"status\", \"stats\"];\nconst devices = context.get(\"devices\") || {};\nlet selected = context.get(\"selected\") || null;\nconst now = Date.now();\nconst out = new Array(10).fill(null);\n\nfunction save() {\n    context.set(\"devices\", devices);\n    context.set(\"selected\", selected);\n}\n\nfunction deviceList() {\n    const ids = Object.keys(devices).sort();\n    if (!selected || !devices[selected]) selected = ids.length ? ids[0] : null;\n    return { options: ids.map((id) => ({ label: id, value: id })), payload: selected };\n}\n\nfunction frameAge(d) {\n    return d.frameAt ? (now - d.frameAt) / 1000 : null;\n}\n\nfunction isOffline(d) {\n    // Offline unless frames arrived after the offline status (a restart without status).\n    return !!(d.status && d.status.state === \"offline\" && !(d.frameAt > d.statusAt));\n}\n\nfunction isLive(d) {\n    const age = frameAge(d);\n    return !isOffline(d) && age !== null && age <= STALE_AFTER_S;\n}\n\nfunction fmtAge(s) {\n    if (s < 60) return `${s.toFixed(s < 10 ? 1 : 0)} s`;\n    if (s < 3600) return `${Math.floor(s / 60)} min`;\n    return `${Math.floor(s / 3600)} h`;\n}\n\nfunction describe(d) {\n    if (isOffline(d)) {\n        return d.status.reason ? `🔴 offline (${d.status.reason})` : \"🔴 offline\";\n    }\n    const age = frameAge(d);\n    if (age === null) {\n        const online = d.status && d.status.state === \"online\";\n        return online ? \"🟢 online, waiting for frames\" : \"⚪ waiting for data\";\n    }\n    if (age > STALE_AFTER_S) return `🟠 no frames for ${fmtAge(age)}`;\n    return \"🟢 online\";\n}\n\nfunction formatCounts(counts) {\n    const entries = Object.entries(counts || {}).sort((a, b) => b[1] - a[1]);\n    return entries.length ? entries.map(([name, n]) => `${name} ${n}`).join(\" · \") : \"nothing\";\n}\n\nfunction handleMqtt() {\n    const parts = String(msg.topic || \"\").split(\"/\");\n    if (parts.length < 3) return false;\n    const kind = parts[parts.length - 1];\n    const topicDevice = parts[parts.length - 2];\n    if (!KINDS.includes(kind)) return false;\n\n    const text = Buffer.isBuffer(msg.payload) ? msg.payload.toString() : String(msg.payload ?? \"\");\n    if (text === \"\") {\n        // An empty retained status message removes a device (docs/mqtt-schema.md).\n        if (kind === \"status\" && devices[topicDevice]) {\n            delete devices[topicDevice];\n            out[0] = deviceList();\n            return true;\n        }\n        return false;\n    }\n\n    let data;\n    try {\n        data = JSON.parse(text);\n    } catch (err) {\n        node.warn(`ignoring a message that is not JSON on ${msg.topic}`);\n        return false;\n    }\n    if (!data || typeof data.schema !== \"string\" || !data.schema.startsWith(`edgedet.${kind}/`)) {\n        return false;\n    }\n\n    const id = typeof data.device_id === \"string\" && data.device_id ? data.device_id : topicDevice;\n    const isNew = !devices[id];\n    const d = devices[id] || (devices[id] = {});\n    if (kind === \"detections\") {\n        d.frame = data;\n        d.frameAt = now;\n    } else if (kind === \"status\") {\n        d.status = data;\n        d.statusAt = now;\n    } else {\n        d.stats = data;\n    }\n    if (isNew) out[0] = deviceList();\n    return true;\n}\n\nfunction render() {\n    const d = selected ? devices[selected] : null;\n    const live = !!d && isLive(d);\n    const f = d && d.frame;\n\n    out[1] = { payload: d ? describe(d) : \"⚪ waiting for data\" };\n    out[2] = { payload: live ? formatCounts(f.counts) : \"—\" };\n    out[3] = { payload: live ? String((f.counts || {}).person || 0) : \"—\" };\n    out[4] = { payload: live && typeof f.fps === \"number\" ? `${f.fps.toFixed(1)} fps` : \"—\" };\n\n    let inference = \"—\";\n    if (live && typeof f.inference_ms === \"number\") {\n        inference = `${f.inference_ms.toFixed(0)} ms`;\n        const p95 = d.stats && d.stats.timings_ms && d.stats.timings_ms.inference;\n        if (p95 && typeof p95.p95 === \"number\") inference += ` (p95 ${p95.p95.toFixed(0)} ms)`;\n    }\n    out[5] = { payload: inference };\n\n    const info = (f && f.model) || (d && d.status && d.status.model);\n    const source = (f && f.source) || (d && d.status && d.status.source);\n    out[6] = { payload: info ? `${info.name} · ${info.backend}${source ? \" · \" + source : \"\"}` : \"—\" };\n\n    out[7] = {\n        payload: live\n            ? (f.detections || []).map((det) => ({\n                  Object: det.class_name,\n                  Confidence: `${Math.round(det.confidence * 100)} %`,\n                  \"Box (x1, y1, x2, y2)\": [det.bbox.x1, det.bbox.y1, det.bbox.x2, det.bbox.y2].join(\", \"),\n              }))\n            : [],\n    };\n\n    const points = live\n        ? [\n              { topic: \"people\", payload: (f.counts || {}).person || 0 },\n              { topic: \"all objects\", payload: f.count || 0 },\n          ]\n        : [];\n    if (out[8]) points.unshift(out[8]);\n    out[8] = points.length ? points : null;\n\n    out[9] = {\n        payload: Object.keys(devices)\n            .sort()\n            .map((id) => {\n                const dev = devices[id];\n                const age = frameAge(dev);\n                const fps = isLive(dev) && typeof dev.frame.fps === \"number\" ? dev.frame.fps.toFixed(1) : \"—\";\n                return { Device: id, State: describe(dev), FPS: fps, \"Last frame\": age === null ? \"—\" : `${fmtAge(age)} ago` };\n            }),\n    };\n}\n\nif (msg.topic === \"select\") {\n    if (typeof msg.payload === \"string\" && devices[msg.payload] && msg.payload !== selected) {\n        selected = msg.payload;\n        out[8] = { payload: [] }; // clear the chart, it showed the previous device\n    }\n    render();\n} else if (msg.topic === \"tick\") {\n    render();\n} else if (!handleMqtt()) {\n    return null;\n}\nsave();\nreturn out;\n",
+        "outputs": 10,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 300,
+        "outputLabels": [
+            "device list",
+            "status",
+            "objects",
+            "people",
+            "frame rate",
+            "inference",
+            "model",
+            "detections table",
+            "chart",
+            "devices table"
+        ],
+        "wires": [
+            [
+                "edgedet-device"
+            ],
+            [
+                "edgedet-t-status"
+            ],
+            [
+                "edgedet-t-objects"
+            ],
+            [
+                "edgedet-t-people"
+            ],
+            [
+                "edgedet-t-fps"
+            ],
+            [
+                "edgedet-t-inference"
+            ],
+            [
+                "edgedet-t-model"
+            ],
+            [
+                "edgedet-tbl-detections"
+            ],
+            [
+                "edgedet-chart"
+            ],
+            [
+                "edgedet-tbl-devices"
+            ]
+        ]
+    },
+    {
+        "id": "edgedet-broker-status",
+        "type": "status",
+        "z": "edgedet-tab",
+        "name": "broker connection",
+        "scope": [
+            "edgedet-mqtt-in"
+        ],
+        "x": 210,
+        "y": 520,
+        "wires": [
+            [
+                "edgedet-broker-text"
+            ]
+        ]
+    },
+    {
+        "id": "edgedet-broker-text",
+        "type": "change",
+        "z": "edgedet-tab",
+        "name": "status text",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "$replace($string(status.text), /^.*\\./, '')",
+                "tot": "jsonata"
+            }
+        ],
+        "x": 500,
+        "y": 520,
+        "wires": [
+            [
+                "edgedet-t-broker"
+            ]
+        ]
+    },
+    {
+        "id": "edgedet-t-broker",
+        "type": "ui-text",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-detector",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "Broker",
+        "label": "Broker",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 820,
+        "y": 520,
+        "wires": []
+    },
+    {
+        "id": "edgedet-t-status",
+        "type": "ui-text",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-detector",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "Status",
+        "label": "Status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 820,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "edgedet-t-objects",
+        "type": "ui-text",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-now",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "Objects",
+        "label": "Objects",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 820,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "edgedet-t-people",
+        "type": "ui-text",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-now",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "name": "People",
+        "label": "People",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 820,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "edgedet-t-fps",
+        "type": "ui-text",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-detector",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "name": "Frame rate",
+        "label": "Frame rate",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 820,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "edgedet-t-inference",
+        "type": "ui-text",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-detector",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "name": "Inference",
+        "label": "Inference",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 820,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "edgedet-t-model",
+        "type": "ui-text",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-detector",
+        "order": 6,
+        "width": 0,
+        "height": 0,
+        "name": "Model",
+        "label": "Model",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 820,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "edgedet-tbl-detections",
+        "type": "ui-table",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-table",
+        "name": "Latest detections",
+        "label": "",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "maxrows": 0,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": false,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "mobileBreakpoint": "sm",
+        "mobileBreakpointType": "defaults",
+        "action": "replace",
+        "className": "",
+        "x": 820,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "edgedet-chart",
+        "type": "ui-chart",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-chart",
+        "name": "Objects over time",
+        "label": "",
+        "order": 1,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "count",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 4,
+        "showLegend": true,
+        "removeOlder": "10",
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "",
+        "colors": [
+            "#0095FF",
+            "#FF7F0E",
+            "#2CA02C",
+            "#A347E1",
+            "#D62728",
+            "#FF9896",
+            "#9467BD",
+            "#C5B0D5",
+            "#666666"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 0,
+        "height": 5,
+        "className": "",
+        "interpolation": "linear",
+        "x": 820,
+        "y": 420,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "edgedet-tbl-devices",
+        "type": "ui-table",
+        "z": "edgedet-tab",
+        "group": "edgedet-g-devices",
+        "name": "All detectors",
+        "label": "",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "maxrows": 0,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": false,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "mobileBreakpoint": "sm",
+        "mobileBreakpointType": "defaults",
+        "action": "replace",
+        "className": "",
+        "x": 820,
+        "y": 460,
+        "wires": []
+    }
+]
